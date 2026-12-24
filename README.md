@@ -4,6 +4,8 @@
 
 Teachers add courses, lectures and quizzes. While a student takes a quiz, the browser compares the face on the webcam with the one saved for that student, and ends the quiz if something is wrong.
 
+![A quiz page with a timer and the camera box, using sample questions](docs/quiz.webp)
+
 ## Highlights
 
 - Checks the student's face about every three seconds during a quiz
