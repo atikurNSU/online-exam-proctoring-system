@@ -4,13 +4,13 @@ import {
 import HomePage from "../pages/HomePage";
 import Login from "../components/Login";
 import SignUp from "../components/Signup";
-import Profile from "../components/profile";
+import Profile from "../components/Profile";
 import AllCourses from "../pages/AllCourses";
 import Layout from "../pages/Layout";
 import ErrorPage from "../pages/ErrorPage";
 import FaceRecognition from "../pages/FaceRecognition";
 import FaceRegister from "../pages/FaceRegister";
-import Test from "../pages/test";
+import Test from "../pages/Test";
 import AddCourse from "../pages/AddCourse";
 import CourseDetails from "../pages/CourseDetails";
 import PrivateRoute from "../providers/PrivateRoute";
