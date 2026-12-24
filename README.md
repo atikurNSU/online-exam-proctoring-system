@@ -50,3 +50,7 @@ This is a learning project. Do not use it for real exams or with real passwords:
 ## Built with
 
 React, Vite, Tailwind CSS and [face-api.js](https://github.com/justadudewhohacks/face-api.js) on the frontend. Node.js, Express and MongoDB on the backend.
+
+## License
+
+The project code is under the [MIT License](LICENSE). The face models in `frontend/public/models` come from face-api.js and keep [their own license](frontend/public/models/LICENSE.txt).
