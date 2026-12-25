@@ -2,6 +2,8 @@
 
 > Online quizzes that check the right student is in front of the camera
 
+**[Open the live site](https://online-exam-proctoring-system-tau.vercel.app)**
+
 Teachers add courses, lectures and quizzes. While a student takes a quiz, the browser compares the face on the webcam with the one saved for that student, and ends the quiz if something is wrong.
 
 ![A quiz page with a timer and the camera box, using sample questions](docs/quiz.webp)
