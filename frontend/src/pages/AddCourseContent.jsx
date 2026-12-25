@@ -1,12 +1,12 @@
-import React, { useState } from "react";
-import axios from "axios";
+import { useState } from "react";
 import useAxiosPublic from "../hooks/useAxiosPublic";
 import { useNavigate, useParams } from "react-router-dom";
+import FileOrLink from "../components/FileOrLink";
+import { errorMessage } from "../lib/errorMessage";
+import { uploadFile } from "../lib/uploads";
 import toast, { Toaster } from "react-hot-toast";
 
 const AddCourseContent = () => {
-  const cloudName = import.meta.env.VITE_cloudinaryCloudName;
-  const uploadPreset = import.meta.env.VITE_cloudinaryUploadPreset;
   const axiosPublic = useAxiosPublic();
   const { id } = useParams();
   const navigate = useNavigate();
@@ -16,31 +16,9 @@ const AddCourseContent = () => {
   const [loading, setLoading] = useState(false);
 
   const handleInputChange = (index, field, value) => {
-    const updatedLectures = [...lectures];
-    updatedLectures[index][field] = value;
-    setLectures(updatedLectures);
-  };
-
-  const handleFileUpload = async (file, index) => {
-    setLoading(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("upload_preset", uploadPreset);
-
-      const response = await axios.post(
-        `https://api.cloudinary.com/v1_1/${cloudName}/raw/upload`,
-        formData
-      );
-
-      const updatedLectures = [...lectures];
-      updatedLectures[index].fileUrl = response.data.secure_url;
-      setLectures(updatedLectures);
-    } catch (error) {
-      console.error("File upload failed:", error);
-    } finally {
-      setLoading(false);
-    }
+    setLectures((current) =>
+      current.map((lecture, i) => (i === index ? { ...lecture, [field]: value } : lecture))
+    );
   };
 
   const handleAddLecture = () => {
@@ -48,20 +26,15 @@ const AddCourseContent = () => {
   };
 
   const handleSubmit = async () => {
-    if (lectures.some((lecture) => !lecture.fileUrl)) {
-      alert("Please wait until all files are uploaded.");
-      return;
-    }
     try {
       setLoading(true);
-      const result = await axiosPublic.post(`addCourseContent/${id}`, {
+      await axiosPublic.post(`/addCourseContent/${id}`, {
         lectures,
       });
       toast.success("Course content added successfully!");
       navigate(`/courseDetails/${id}`);
     } catch (error) {
-      console.error("Error submitting course content:", error);
-      toast.error("Error submitting course content");
+      toast.error(errorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -96,18 +69,13 @@ const AddCourseContent = () => {
           </div>
 
           <div>
-            <label
-              htmlFor={`courseOutline-${index}`}
-              className="block mb-2 text-sm font-medium text-[#616161]"
-            >
-              Upload Lecture Content
-            </label>
-            <input
-              type="file"
-              onChange={(e) => handleFileUpload(e.target.files[0], index)}
+            <FileOrLink
+              label="Lecture Content"
+              id={`lectureFile-${index}`}
+              value={lecture.fileUrl}
+              onChange={(value) => handleInputChange(index, "fileUrl", value)}
+              upload={uploadFile}
               required
-              className="block w-full text-sm text-[#424242] border border-[#212121] rounded-lg cursor-pointer bg-white focus:outline-none"
-              id={`courseOutline-${index}`}
             />
           </div>
         </div>
@@ -131,7 +99,7 @@ const AddCourseContent = () => {
               : "bg-[#424242] hover:bg-[#212121]"
           } text-white focus:ring-4 focus:outline-none focus:ring-[#78909C] font-medium rounded-lg text-sm px-5 py-2.5 text-center me-2 mb-2`}
         >
-          {loading ? "Uploading..." : "Submit"}
+          {loading ? "Saving..." : "Submit"}
         </button>
       </div>
       <Toaster />

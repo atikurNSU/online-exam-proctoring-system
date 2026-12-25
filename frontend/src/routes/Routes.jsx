@@ -8,9 +8,6 @@ import Profile from "../components/Profile";
 import AllCourses from "../pages/AllCourses";
 import Layout from "../pages/Layout";
 import ErrorPage from "../pages/ErrorPage";
-import FaceRecognition from "../pages/FaceRecognition";
-import FaceRegister from "../pages/FaceRegister";
-import Test from "../pages/Test";
 import AddCourse from "../pages/AddCourse";
 import CourseDetails from "../pages/CourseDetails";
 import PrivateRoute from "../providers/PrivateRoute";
@@ -47,14 +44,6 @@ export const router = createBrowserRouter([
           element: <AllCourses></AllCourses>
         },
         {
-          path: "/face",
-          element:<FaceRecognition></FaceRecognition>
-        },
-        {
-          path:"/register",
-          element:<FaceRegister></FaceRegister>
-        },
-        {
           path:'/login',
           element:<Login></Login>
         },
@@ -64,11 +53,7 @@ export const router = createBrowserRouter([
         },
         {
           path:'/profile',
-          element: <Profile></Profile>
-        },
-        {
-          path:'/test',
-          element: <Test/>
+          element: <PrivateRoute><Profile></Profile></PrivateRoute>
         },
         {
           path:'/addCourse',
@@ -92,11 +77,11 @@ export const router = createBrowserRouter([
         },
         {
           path:'/quiz/:courseId/:quizName',
-          element:<TestQuizPage></TestQuizPage>
+          element:<PrivateRoute><TestQuizPage></TestQuizPage></PrivateRoute>
         },
         {
           path:'/quizTest/:courseId/:quizName',
-          element:<QuizPage></QuizPage>
+          element:<PrivateRoute><QuizPage></QuizPage></PrivateRoute>
         },
         
       ]

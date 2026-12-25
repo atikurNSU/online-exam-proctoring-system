@@ -64,7 +64,7 @@ const CourseContent = () => {
                     courseContents.quizes.map((quiz, idx) => (
                       <Sidebar.Item
                         className="cursor-pointer"
-                        onClick={() => navigate(`/quiz/${id}/${quiz?.quizName}`)}
+                        onClick={() => navigate(`/quiz/${id}/${encodeURIComponent(quiz?.quizName)}`)}
                         key={idx}
                         icon={HiClipboard}
                       >

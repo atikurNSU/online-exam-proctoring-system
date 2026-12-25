@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 const useCourseDetails = (id) => {
     const axiosPublic=useAxiosPublic()
     const { isLoading, refetch,data: courseDetails=[] } = useQuery({
-        queryKey: ['details'],
+        queryKey: ['courseDetails', id],
         queryFn:async () => {
             const res = await axiosPublic.get(`/getCourseDetails/${id}`)
             // console.log(res.data)

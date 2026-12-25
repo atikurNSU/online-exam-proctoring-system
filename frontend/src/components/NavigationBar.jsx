@@ -1,25 +1,15 @@
 import { Avatar, Dropdown, Navbar } from 'flowbite-react';
-import React, { useContext, useEffect } from 'react';
+import { useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthContext } from '../providers/AuthProvider';
 import toast, { Toaster } from 'react-hot-toast';
-import useUserFaceData from '../hooks/useUserFaceData';
 
 const NavigationBar = () => {
     const { user, logOut } = useContext(AuthContext);
-    const [isLoading, faceData, refetch] = useUserFaceData();
-    !isLoading && console.log(faceData);
 
-    useEffect(() => {
-        if (user) {
-            refetch();
-        }
-    }, [user]);
-
-    const handleLogOut = () => {
+    const handleLogOut = async () => {
         try {
-            logOut();
-            refetch();
+            await logOut();
             toast.success('Log out Successful');
         } catch (error) {
             toast.error('LogOut Failed');
@@ -37,18 +27,21 @@ const NavigationBar = () => {
 
             {user ? (
                 <div className="flex items-center space-x-4 md:order-2">
-                    <Dropdown arrowIcon={false} inline label={<Avatar alt="User settings" img={user.photoURL} rounded />} >
+                    <Dropdown arrowIcon={false} inline label={<Avatar alt="User settings" rounded />} >
                         <Dropdown.Header>
-                            <span className="block text-sm">{user.displayName}</span>
+                            <span className="block text-sm">{user.name}</span>
                             <span className="block truncate text-sm font-medium">{user.email}</span>
                         </Dropdown.Header>
                         <Dropdown.Item>
                             <Link to={'/sideBar'} className="text-gray-900 hover:bg-gray-200">Dashboard</Link>
                         </Dropdown.Item>
                         <Dropdown.Item>
+                            <Link to={'/profile'} className="text-gray-900 hover:bg-gray-200">Profile</Link>
+                        </Dropdown.Item>
+                        <Dropdown.Item>
                             <Link to={'/allCourses'} className="text-gray-900 hover:bg-gray-200">Courses</Link>
                         </Dropdown.Item>
-                        {faceData.role === 'teacher' && (
+                        {user?.role === 'teacher' && (
                             <Dropdown.Item>
                                 <Link to={'/addCourse'} className="text-gray-900 hover:bg-gray-200">Add Course</Link>
                             </Dropdown.Item>
@@ -77,7 +70,7 @@ const NavigationBar = () => {
                     <Link to={'/'} className="text-white hover:text-gray-300">Home</Link>
                     <Link to={'/sideBar'} className="text-white hover:text-gray-300">Dashboard</Link>
                     <Link to={'/allCourses'} className="text-white hover:text-gray-300">Courses</Link>
-                    {faceData.role === 'teacher' && (
+                    {user?.role === 'teacher' && (
                         <Link to={'/addCourse'} className="text-white hover:text-gray-300">Add Course</Link>
                     )}
                 </div>

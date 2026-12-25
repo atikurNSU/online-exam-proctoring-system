@@ -1,81 +1,41 @@
-import React, { createContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useEffect, useState } from 'react';
+import useAxiosPublic from '../hooks/useAxiosPublic';
+import { queryClient } from '../lib/queryClient';
 
 // Create the AuthContext to provide authentication data to other components
 export const AuthContext = createContext(null);
 
 const AuthProvider = ({ children }) => {
-  // State to hold the authenticated user
-  const [user, setUser] = useState(null);
-  // State to track loading status during auth operations
+  const axiosPublic = useAxiosPublic();
+  // The signed-in user: { name, email, studentId, role }, or null
+  const [user, setUserState] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  /**
-   * Set MongoDB user data
-   * @param {Object} userData - MongoDB user object
-   */
-  const setMongoDBUser = (userData) => {
-    // Create a user-like object with standard properties
-    const userObject = {
-      uid: userData._id || userData.email,
-      email: userData.email,
-      displayName: userData.name,
-      photoURL: userData.imageUrl,
-      // Store full MongoDB user data
-      mongoData: userData
-    };
-    setUser(userObject);
-    // Save to localStorage for persistence
-    localStorage.setItem('mongoUser', JSON.stringify(userData));
-    setLoading(false);
-  };
-
-  /**
-   * Clear MongoDB user data
-   */
-  const clearMongoDBUser = () => {
-    setUser(null);
-    localStorage.removeItem('mongoUser');
-    setLoading(false);
-  };
-
-  /**
-   * Sign out the current user
-   */
-  const logOut = () => {
-    setLoading(true);
-    clearMongoDBUser();
-  };
-
-  /**
-   * Load user from localStorage on mount
-   */
-  useEffect(() => {
-    const storedUser = localStorage.getItem('mongoUser');
-    if (storedUser) {
-      try {
-        const userData = JSON.parse(storedUser);
-        setMongoDBUser(userData);
-      } catch (error) {
-        console.error('Error loading user from localStorage:', error);
-        localStorage.removeItem('mongoUser');
-        setLoading(false);
-      }
-    } else {
-      setLoading(false);
-    }
+  const setUser = useCallback((nextUser) => {
+    // Pages saved for the previous user must not be shown to the next one.
+    queryClient.clear();
+    setUserState(nextUser);
   }, []);
 
-  // Auth-related functions and states to be shared via context
-  const userInfo = {
-    setMongoDBUser,
-    clearMongoDBUser,
-    logOut,
-    loading,
-    user,
+  const logOut = async () => {
+    await axiosPublic.post('/logout');
+    setUser(null);
   };
 
+  // The session is in a cookie that scripts cannot read, so ask the server who is signed in.
+  useEffect(() => {
+    // Older versions kept the password and the face data here.
+    localStorage.removeItem('mongoUser');
+    localStorage.removeItem('registeredPersons');
+
+    axiosPublic.get('/me')
+      .then(({ data }) => setUserState(data.user))
+      .catch((error) => console.error('Could not check the sign-in:', error.message))
+      .finally(() => setLoading(false));
+  }, [axiosPublic]);
+
   return (
-    <AuthContext.Provider value={userInfo}>
+    <AuthContext.Provider value={{ user, setUser, logOut, loading }}>
       {children}
     </AuthContext.Provider>
   );

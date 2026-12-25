@@ -2,6 +2,7 @@ import { useState } from "react";
 import useAxiosPublic from "../hooks/useAxiosPublic";
 import { useNavigate, useParams } from "react-router-dom";
 import toast, { Toaster } from "react-hot-toast";
+import { errorMessage } from "../lib/errorMessage";
 
 const QuizCreatePage = () => {
   const { id } = useParams();
@@ -17,6 +18,10 @@ const QuizCreatePage = () => {
   const [normalAnswer, setNormalAnswer] = useState("");
 
   const handleAddQuestion = () => {
+    if (questionType === "mcq" && !options.map((o) => o.trim()).includes(correctAnswer.trim())) {
+      toast.error("The correct answer must be the same as one of the options");
+      return;
+    }
     const newQuestion =
       questionType === "mcq"
         ? {
@@ -51,7 +56,7 @@ const QuizCreatePage = () => {
       navigate(`/courseDetails/${id}`);
     } catch (error) {
       console.error("Error saving quiz:", error);
-      toast.error("Failed to save quiz.");
+      toast.error(errorMessage(error));
     }
   };
 

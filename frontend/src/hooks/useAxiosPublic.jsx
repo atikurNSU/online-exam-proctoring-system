@@ -1,7 +1,8 @@
 import axios from "axios";
 
-const axiosPublic= axios.create({
-    baseURL: 'http://localhost:5000'
+// The API has the same address as the site, so the sign-in cookie is sent by itself.
+const axiosPublic = axios.create({
+    baseURL: '/api'
 })
 const useAxiosPublic = () => {
     return axiosPublic;

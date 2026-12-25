@@ -3,37 +3,23 @@ import NavigationBar from '../components/NavigationBar';
 import SearchBar from '../components/SearchBar';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
-import axios from 'axios';
+import useAxiosPublic from '../hooks/useAxiosPublic';
 
 const HomePage = () => {
+    const axiosPublic = useAxiosPublic();
     const [courseCount, setCourseCount] = useState(0);
     const [studentCount, setStudentCount] = useState(0);
     const [teacherCount, setTeacherCount] = useState(0);
 
     useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const [usersRes, coursesRes] = await Promise.all([
-                    axios.get('http://localhost:5000/getUsers', { withCredentials: true }),
-                    axios.get('http://localhost:5000/getAllCourses', { withCredentials: true })
-                ]);
-
-                const users = usersRes.data;
-                const courses = coursesRes.data;
-
-                const students = users.filter(user => user.role === 'student').length;
-                const teachers = users.filter(user => user.role === 'teacher').length;
-
-                setStudentCount(students);
-                setTeacherCount(teachers);
-                setCourseCount(courses.length);
-            } catch (error) {
-                console.error('Error fetching data:', error);
-            }
-        };
-
-        fetchData();
-    }, []);
+        axiosPublic.get('/stats')
+            .then(({ data }) => {
+                setStudentCount(data.students);
+                setTeacherCount(data.teachers);
+                setCourseCount(data.courses);
+            })
+            .catch((error) => console.error('Error fetching data:', error.message));
+    }, [axiosPublic]);
 
     return (
         <div className="min-h-screen bg-cover bg-no-repeat bg-center bg-[url('https://plus.unsplash.com/premium_vector-1711987474646-9491260b0395?q=80&w=1940&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')]">

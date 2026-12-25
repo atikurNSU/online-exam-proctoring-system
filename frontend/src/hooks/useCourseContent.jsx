@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 const useCourseContent = (id) => {
     const axiosPublic=useAxiosPublic()
     const { isLoading, refetch,data } = useQuery({
-        queryKey: ['details',id],
+        queryKey: ['courseContent', id],
         queryFn:async () => {
             const res = await axiosPublic.get(`/getCourseContents/${id}`)
             // console.log(res.data)
@@ -13,7 +13,7 @@ const useCourseContent = (id) => {
           },
 
     })
-    const courseContents = data || { lectures: [] };
+    const courseContents = data || { lectures: [], quizes: [] };
     return [isLoading,courseContents,refetch]
 };
 

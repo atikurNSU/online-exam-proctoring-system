@@ -1,14 +1,12 @@
-import React, { useContext, useState } from 'react';
+import { useState } from 'react';
 import useCourseDetails from '../hooks/useCourseDetails';
 import { Link, useParams } from 'react-router-dom';
 import { BsPersonWorkspace, BsGlobe } from "react-icons/bs";
 import { PiClockCountdownBold } from "react-icons/pi";
-import { AuthContext } from '../providers/AuthProvider';
 
 const CourseDetails = () => {
   const { id } = useParams();
   const [isLoading, courseDetails, refetch] = useCourseDetails(id);
-  const { user } = useContext(AuthContext);
 
   const [activeTab, setActiveTab] = useState("Overview");
 
@@ -27,7 +25,7 @@ const CourseDetails = () => {
         return (
           <div className="p-4">
             <h3 className="text-lg font-semibold mb-2 text-[#616161]">Course Curriculum</h3>
-            <iframe
+            {!courseDetails.courseOutlineFileURL ? <p className="text-[#424242]">No course outline yet.</p> : <iframe
               src={
                 courseDetails.courseOutlineFileURL.endsWith(".docx")
                   ? `https://docs.google.com/gview?url=${courseDetails.courseOutlineFileURL}&embedded=true`
@@ -38,7 +36,7 @@ const CourseDetails = () => {
               className="border border-[#212121]"
               allow="autoplay"
               title="Course Curriculum"
-            ></iframe>
+            ></iframe>}
           </div>
         );
       case "Instructor":
@@ -73,7 +71,7 @@ const CourseDetails = () => {
         </div>
 
         <div className='ml-5 md:ml-[20%]'>
-          {(user.email === courseDetails.instructorEmail) ? (
+          {courseDetails.isOwner ? (
             <div>
               <Link to={`/courseContent/${courseDetails._id}`}>
                 <button className="my-5 text-white bg-[#424242] hover:bg-[#212121] focus:ring-4 focus:outline-none focus:ring-[#9E9E9E] font-medium rounded-lg text-sm px-5 py-2.5 me-2 mb-2">Explore Contents</button>

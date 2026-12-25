@@ -1,13 +1,15 @@
 import React, { useState, useContext } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AuthContext } from "../providers/AuthProvider";
 import toast, { Toaster } from "react-hot-toast";
 import useAxiosPublic from "../hooks/useAxiosPublic";
+import { errorMessage } from "../lib/errorMessage";
 
 const Login = () => {
   const [formData, setFormData] = useState({ email: "", password: "" });
-  const { setMongoDBUser } = useContext(AuthContext);
+  const { setUser } = useContext(AuthContext);
   const navigate = useNavigate();
+  const location = useLocation();
   const axiosPublic = useAxiosPublic();
 
   const handleChange = (e) => {
@@ -23,21 +25,13 @@ const Login = () => {
     const { email, password } = formData;
     
     try {
-      // MongoDB login
       const response = await axiosPublic.post("/login", { email, password });
-      
-      if (response.data.message === "Login successful") {
-        // MongoDB login succeeded - set user in AuthContext
-        const userData = response.data.user;
-        setMongoDBUser(userData);
-        toast.success("Login Successful");
-        navigate("/"); 
-      }
+      setUser(response.data.user);
+      toast.success("Login Successful");
+      // Go back to the page that asked for the sign-in, if there was one.
+      navigate(location.state || "/");
     } catch (error) {
-      // MongoDB login failed
-      const errorMessage = error.response?.data?.message || "Invalid login credentials";
-      toast.error(errorMessage);
-      console.log("Login error:", error.response?.data || error.message);
+      toast.error(errorMessage(error));
     }
   };
 

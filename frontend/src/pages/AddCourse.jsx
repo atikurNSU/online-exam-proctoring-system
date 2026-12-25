@@ -1,58 +1,16 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import useAxiosPublic from '../hooks/useAxiosPublic';
+import FileOrLink from '../components/FileOrLink';
+import { errorMessage } from '../lib/errorMessage';
+import { uploadFile, uploadImage } from '../lib/uploads';
 import toast, { Toaster } from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 
 const AddCourse = () => {
     const axiosPublic = useAxiosPublic();
     const navigate = useNavigate();
-    const [imgLoading, setImgLoading] = useState(true);
-    const [fileLoading, setFileLoading] = useState(true);
-    const [courseImageURL, setCourseImageURL] = useState(null);
-    const [courseOutlineFileURL, setCourseOutlineFileURL] = useState(null);
-
-    const imageHostingKey = import.meta.env.VITE_imageHostingKey;
-    const imageHostingApi = `https://api.imgbb.com/1/upload?key=${imageHostingKey}`;
-    const cloudName = import.meta.env.VITE_cloudinaryCloudName;
-    const uploadPreset = import.meta.env.VITE_cloudinaryUploadPreset;
-
-    const handleImageChange = async (e) => {
-        const courseImage = e.target.files[0];
-        if (courseImage) {
-            const courseImageData = new FormData();
-            courseImageData.append('image', courseImage);
-            try {
-                const result = await axiosPublic.post(imageHostingApi, courseImageData, {
-                    headers: {
-                        "Content-Type": "multipart/form-data"
-                    }
-                });
-                const image = result.data.data.display_url;
-                setCourseImageURL(image);
-                setImgLoading(false);
-            } catch (error) {
-                console.error("Error uploading image:", error.response?.data || error.message);
-            }
-        }
-    };
-
-    const handleFileChange = async (e) => {
-        const courseOutline = e.target.files[0];
-        if (courseOutline) {
-            const courseOutlineData = new FormData();
-            courseOutlineData.append('file', courseOutline);
-            courseOutlineData.append('cloud_name', cloudName);
-            courseOutlineData.append('upload_preset', uploadPreset);
-            try {
-                const result = await axiosPublic.post(`https://api.cloudinary.com/v1_1/${cloudName}/raw/upload`, courseOutlineData);
-                const fileURL = result.data.url;
-                setCourseOutlineFileURL(fileURL);
-                setFileLoading(false);
-            } catch (error) {
-                console.error("Error uploading file:", error.response?.data || error.message);
-            }
-        }
-    };
+    const [courseImageURL, setCourseImageURL] = useState('');
+    const [courseOutlineFileURL, setCourseOutlineFileURL] = useState('');
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -61,7 +19,6 @@ const AddCourse = () => {
             courseName: e.target.courseName.value,
             deptName: e.target.deptName.value,
             instructorName: e.target.instructorName.value,
-            instructorEmail: e.target.instructorEmail.value,
             creditCount: e.target.creditCount.value,
             courseDescription: e.target.courseDescription.value,
             learningOutcome: e.target.learningOutcome.value,
@@ -77,8 +34,7 @@ const AddCourse = () => {
                 }
             })
             .catch((error) => {
-                toast.error('Failed to add course');
-                console.error(error);
+                toast.error(errorMessage(error));
             });
     };
 
@@ -94,23 +50,26 @@ const AddCourse = () => {
                             <InputField label="Course Name" id="courseName" type="text" />
                             <InputField label="Department Name" id="deptName" type="text" />
                             <InputField label="Instructor Name" id="instructorName" type="text" />
-                            <InputField label="Instructor Email" id="instructorEmail" type="email" />
                         </div>
                         <div className="w-full md:w-1/2">
                             <InputField label="Enter Course Credit" id="creditCount" type="number" />
                             <InputField label="Enter Course Description" id="courseDescription" type="text" />
                             <InputField label="Enter Learning Outcome" id="learningOutcome" type="text" />
 
-                            <FileInput
-                                label="Upload Course Image"
+                            <FileOrLink
+                                label="Course Image (optional)"
                                 id="courseImage"
-                                onChange={handleImageChange}
+                                value={courseImageURL}
+                                onChange={setCourseImageURL}
+                                upload={uploadImage}
                             />
 
-                            <FileInput
-                                label="Upload Course Outline"
+                            <FileOrLink
+                                label="Course Outline (optional)"
                                 id="courseOutline"
-                                onChange={handleFileChange}
+                                value={courseOutlineFileURL}
+                                onChange={setCourseOutlineFileURL}
+                                upload={uploadFile}
                             />
                         </div>
                     </div>
@@ -118,10 +77,7 @@ const AddCourse = () => {
                     <div className="flex justify-center mt-6">
                         <button
                             type="submit"
-                            disabled={imgLoading || fileLoading}
-                            className={`${
-                                (imgLoading || fileLoading) ? 'opacity-50 cursor-not-allowed' : ''
-                            } bg-[#424242] hover:bg-[#607D8B] text-white font-semibold py-2 px-6 rounded-lg transition duration-200`}
+                            className="bg-[#424242] hover:bg-[#607D8B] text-white font-semibold py-2 px-6 rounded-lg transition duration-200"
                         >
                             Submit
                         </button>
@@ -141,19 +97,6 @@ const InputField = ({ label, id, type }) => (
             id={id}
             className="shadow-sm bg-[#F5F5F5] border border-[#BDBDBD] text-[#424242] text-sm rounded-lg focus:ring-[#78909C] focus:border-[#78909C] block w-full p-2.5"
             required
-        />
-    </div>
-);
-
-const FileInput = ({ label, id, onChange }) => (
-    <div className="mb-5">
-        <label htmlFor={id} className="block mb-2 text-sm font-medium text-[#616161]">{label}</label>
-        <input
-            type="file"
-            id={id}
-            onChange={onChange}
-            required
-            className="block w-full text-sm text-[#424242] border border-[#BDBDBD] rounded-lg cursor-pointer bg-[#F5F5F5] focus:outline-none"
         />
     </div>
 );

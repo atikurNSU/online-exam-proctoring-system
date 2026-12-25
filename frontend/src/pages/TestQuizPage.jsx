@@ -1,110 +1,35 @@
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import React, { useContext, useEffect, useRef, useState } from 'react';
-import * as faceapi from 'face-api.js';
-import { AuthContext } from '../providers/AuthProvider';
+import { useNavigate, useParams } from 'react-router-dom';
 import toast, { Toaster } from 'react-hot-toast';
 import useAxiosPublic from '../hooks/useAxiosPublic';
-import QuizPage from './QuizPage';
+import useFaceCamera from '../hooks/useFaceCamera';
+import useFaceVisible from '../hooks/useFaceVisible';
+import { errorMessage } from '../lib/errorMessage';
 
 const TestQuizPage = () => {
-  const videoRef = useRef();
   const axiosPublic = useAxiosPublic();
   const navigate = useNavigate();
-  const [stream, setStream] = useState(null);
-  const [loading, setLoading] = useState(true);
   const { courseId, quizName } = useParams();
-  const { user } = useContext(AuthContext);
-  const [showRegisterBtn, setShowRegisterBtn] = useState(false);
+  const { videoRef, detect, cameraError } = useFaceCamera();
+  const loading = !useFaceVisible(detect);
 
-  const loadModels = async () => {
-    const MODEL_URL = '/models';
-    await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
-    await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
-    await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
-    await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL);
-    await faceapi.nets.ageGenderNet.loadFromUri(MODEL_URL);
-  };
-
-  const startVideo = () => {
-    navigator.mediaDevices.getUserMedia({ video: true })
-      .then((mediaStream) => {
-        videoRef.current.srcObject = mediaStream;
-        setStream(mediaStream);
-      })
-      .catch((err) => console.error(err));
-  };
-
-  const stopCamera = () => {
-    if (stream) {
-      stream.getTracks().forEach((track) => track.stop());
-      setStream(null);
-    }
-  };
-
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
-    registerPerson();
-  };
-
-  const savePersonDescriptor = (person) => {
-    axiosPublic.post('/verifyFace', person)
-      .then((result) => {
-        if (result.data.match) {
-          console.log(result);
-          navigate(`/quizTest/${courseId}/${quizName}`);
-        } else {
-          toast.error(result.data.message);
-          console.log(result.data.message);
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-        toast.error("Failed to save in database");
-      });
-  };
-
-  const registerPerson = async () => {
-    if (videoRef.current) {
-      const detection = await faceapi
-        .detectSingleFace(videoRef.current, new faceapi.TinyFaceDetectorOptions())
-        .withFaceLandmarks()
-        .withFaceDescriptor();
-
-      if (detection) {
-        const { descriptor } = detection;
-        const person = {
-          email: user.email,
-          descriptor: Array.from(descriptor),
-        };
-        savePersonDescriptor(person);
+    try {
+      const descriptor = await detect();
+      if (!descriptor) {
+        toast.error('No face is visible. Look at the camera and try again.');
+        return;
+      }
+      const { data } = await axiosPublic.post('/verifyFace', { descriptor });
+      if (data.match) {
+        navigate(`/quizTest/${courseId}/${encodeURIComponent(quizName)}`);
       } else {
-        console.log('No face detected for registration.');
+        toast.error(data.message);
       }
+    } catch (error) {
+      toast.error(errorMessage(error));
     }
   };
-
-  const detectFaceInRealTime = async () => {
-    if (videoRef.current) {
-      const detection = await faceapi
-        .detectSingleFace(videoRef.current, new faceapi.TinyFaceDetectorOptions())
-        .withFaceLandmarks()
-        .withFaceDescriptor();
-      if (detection) {
-        setLoading(false);
-      }
-      setShowRegisterBtn(!!detection);
-    }
-  };
-
-  useEffect(() => {
-    startVideo();
-    loadModels();
-    const interval = setInterval(() => {
-      detectFaceInRealTime();
-    }, 500);
-
-    return () => clearInterval(interval);
-  }, []);
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row items-center justify-center bg-[#E0E0E0] text-[#424242] p-4 lg:p-0">
@@ -115,19 +40,22 @@ const TestQuizPage = () => {
         <video
           ref={videoRef}
           autoPlay
+          playsInline
+          muted
           className="transform scale-x-[-1] border-4 border-[#212121] rounded-md"
           width="400"
           height="300"
         />
 
-        {loading && (
+        {cameraError && <p role="alert" className="text-red-700 mt-4">{cameraError}</p>}
+        {loading && !cameraError && (
           <p className="text-[#607D8B] text-lg mt-4">
             Please stay still and look at the screen
           </p>
         )}
 
         <form className="space-y-4 mt-4" onSubmit={handleFormSubmit}>
-          {loading ? (
+          {loading ? !cameraError && (
             <p className="text-[#424242] text-xl">Detecting person...</p>
           ) : (
             <button

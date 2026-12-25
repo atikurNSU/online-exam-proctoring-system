@@ -16,14 +16,14 @@ Teachers add courses, lectures and quizzes. While a student takes a quiz, the br
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 18 or newer, a [MongoDB](https://www.mongodb.com) database, a free [imgbb](https://api.imgbb.com) API key for profile photos, and a webcam.
+You need [Node.js](https://nodejs.org) 20 or newer, a [MongoDB](https://www.mongodb.com) database and a webcam.
 
 ```sh
 git clone https://github.com/atikurNSU/online-exam-proctoring-system.git
 cd online-exam-proctoring-system
 ```
 
-Copy `backend/.env.example` to `backend/.env` and add your MongoDB connection string. Copy `frontend/.env.example` to `frontend/.env` and set `VITE_imageHostingKey` to your imgbb key, because sign-up needs a photo. The Firebase values can stay empty, since sign-in uses MongoDB.
+Copy `backend/.env.example` to `backend/.env`. Add your MongoDB connection string, and choose a `TEACHER_CODE`: people need it to sign up as a teacher. File uploads are optional, see `frontend/.env.example`. Without them, teachers paste links.
 
 Start the backend:
 
@@ -43,9 +43,21 @@ npm run dev
 
 Then open http://localhost:5173 and allow the camera.
 
+## Put it online
+
+The site and the API run together as one [Vercel](https://vercel.com) project, set up in `vercel.json`. Import the repository, keep the root directory as it is, and add two environment variables: `MONGODB_URI` and `TEACHER_CODE`.
+
+## Privacy
+
+- Sign-up asks for consent before any face data is saved
+- The server keeps 128 numbers that describe the face. It never gets a photo or a video, and never sends the numbers back
+- The camera turns off when a quiz ends or the page closes
+- Anyone can delete their account, face data and results from the profile page
+- Passwords are hashed, and quiz answers stay on the server until the quiz is scored
+
 ## Limits
 
-This is a learning project. Do not use it for real exams or with real passwords: sign-in is basic, and the API does not check who is calling it. Face matching can also be wrong, so a person should review every flagged quiz.
+This is a learning project. Do not use it for real exams. The checks run in the student's own browser, so a skilled student can get around them, and a photo of a face can pass. Face matching can also be wrong, so a person should review every flagged quiz.
 
 ## Built with
 

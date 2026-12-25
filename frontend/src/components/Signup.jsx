@@ -1,156 +1,48 @@
 import { Link, useNavigate } from 'react-router-dom';
-import React, { useContext, useEffect, useRef, useState } from 'react';
-import * as faceapi from 'face-api.js';
+import { useContext, useState } from 'react';
 import { AuthContext } from '../providers/AuthProvider';
 import toast, { Toaster } from 'react-hot-toast';
 import useAxiosPublic from '../hooks/useAxiosPublic';
+import useFaceCamera from '../hooks/useFaceCamera';
+import useFaceVisible from '../hooks/useFaceVisible';
+import { errorMessage } from '../lib/errorMessage';
 
 const SignUp = () => {
-    const videoRef = useRef();
     const axiosPublic = useAxiosPublic();
     const navigate = useNavigate();
-    const [stream, setStream] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [imgLoading, setImgLoading] = useState(true);
+    const { setUser } = useContext(AuthContext);
     const [name, setName] = useState('');
-    const [imageUrl, setImageUrl] = useState('');
     const [studentId, setStudentId] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [role, setRole] = useState('');
-    const { setMongoDBUser } = useContext(AuthContext);
-    const imageHostingKey = import.meta.env.VITE_imageHostingKey;
-    const imageHostingApi = `https://api.imgbb.com/1/upload?key=${imageHostingKey}`;
-    const [showRegisterBtn, setShowRegisterBtn] = useState(false);
+    const [role, setRole] = useState('student');
+    const [teacherCode, setTeacherCode] = useState('');
+    const [consent, setConsent] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const { videoRef, detect, cameraError } = useFaceCamera();
+    const loading = !useFaceVisible(detect);
 
-    const loadModels = async () => {
-        const MODEL_URL = '/models';
-        await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
-        await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
-        await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
-        await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL);
-        await faceapi.nets.ageGenderNet.loadFromUri(MODEL_URL);
-    };
-
-    const startVideo = () => {
-        navigator.mediaDevices.getUserMedia({ video: true })
-            .then((mediaStream) => {
-                videoRef.current.srcObject = mediaStream;
-                setStream(mediaStream); // Store the MediaStream for later
-            })
-            .catch((err) => console.error(err));
-    };
-
-    const stopCamera = () => {
-        if (stream) {
-            stream.getTracks().forEach((track) => track.stop());
-            setStream(null); // Clear the stream from state
-        }
-    };
-
-    const handleFileChange = async (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            const formData = new FormData();
-            formData.append("image", file); // 'file' is the expected key for the file
-
-            try {
-                const result = await axiosPublic.post(imageHostingApi, formData, {
-                    headers: {
-                        "Content-Type": "multipart/form-data"
-                    }
-                });
-
-                const image = result.data.data.display_url;
-                setImageUrl(image);
-                setImgLoading(false);
-                console.log("Uploaded image URL:", image);
-            } catch (error) {
-                console.error("Error uploading file:", error.response?.data || error.message);
-            }
-        }
-    };
-
-    const handleFormSubmit = (e) => {
+    const handleFormSubmit = async (e) => {
         e.preventDefault();
-        registerPerson();
-    };
-
-    const savePersonDescriptor = (person) => {
-        axiosPublic.post('/addUser', person)
-            .then((result) => {
-                if (result.data.insertedId) {
-                    // User successfully created in MongoDB
-                    // Set user in AuthContext and navigate
-                    setMongoDBUser(person);
-                    toast.success('Successfully Registered');
-                    stopCamera();
-                    navigate('/allCourses');
-                } else {
-                    toast.error(result.data.message);
-                    console.log(result.data.message);
-                }
-            })
-            .catch((error) => {
-                console.log(error);
-                toast.error("failed to save in database");
+        setSaving(true);
+        try {
+            const descriptor = await detect();
+            if (!descriptor) {
+                toast.error('No face is visible. Look at the camera and try again.');
+                return;
+            }
+            const { data } = await axiosPublic.post('/signup', {
+                name, studentId, email, password, role, teacherCode, consent, descriptor,
             });
-    };
-
-    const registerPerson = async () => {
-        if (videoRef.current) {
-            // Detect the face and get the descriptor
-            const detection = await faceapi
-                .detectSingleFace(videoRef.current, new faceapi.TinyFaceDetectorOptions())
-                .withFaceLandmarks()
-                .withFaceDescriptor();
-
-            if (detection) {
-                const { descriptor } = detection;
-
-                // Save the descriptor along with a name or ID of the person
-                const person = {
-                    name: name, // You can use input fields to get this value
-                    Id: studentId,
-                    email: email,
-                    password: password,
-                    descriptor: Array.from(descriptor), // Convert to array to save as JSON
-                    role: role,
-                    courses: [],
-                    results: [],
-                    imageUrl: imageUrl
-                };
-
-                // Save this data to a backend or local storage
-                savePersonDescriptor(person);
-            } else {
-                console.log('No face detected for registration.');
-            }
+            setUser(data.user);
+            toast.success('Successfully Registered');
+            navigate('/allCourses');
+        } catch (error) {
+            toast.error(errorMessage(error));
+        } finally {
+            setSaving(false);
         }
     };
-
-    const detectFaceInRealTime = async () => {
-        if (videoRef.current) {
-            const detection = await faceapi
-                .detectSingleFace(videoRef.current, new faceapi.TinyFaceDetectorOptions())
-                .withFaceLandmarks()
-                .withFaceDescriptor();
-            if (detection) {
-                setLoading(false);
-            }
-            setShowRegisterBtn(!!detection); // Update faceDetected state based on detection result
-        }
-    };
-
-    useEffect(() => {
-        startVideo();
-        loadModels();
-        const interval = setInterval(() => {
-            detectFaceInRealTime();
-        }, 500);
-
-        return () => clearInterval(interval); // Clean up interval on component unmount
-    }, []);
 
     return (
         <div className="min-h-screen flex flex-col lg:flex-row items-center justify-center bg-gray-600 p-8">
@@ -162,11 +54,14 @@ const SignUp = () => {
                     <video
                         ref={videoRef}
                         autoPlay
+                        playsInline
+                        muted
                         className="transform scale-x-[-1] border-2 w-96 h-72 mx-auto mb-4"
                         width="400"
                         height="300"
                     />
-                    {loading && <div>
+                    {cameraError && <p role="alert" className="text-red-200 text-xl">{cameraError}</p>}
+                    {loading && !cameraError && <div>
                         <p className='text-white text-xl'>Please stay still and look at the camera properly. Detecting...</p>
                     </div>}
                 </div>
@@ -206,39 +101,65 @@ const SignUp = () => {
                     <input
                         type="password"
                         name="password"
-                        placeholder="Password"
+                        placeholder="Password (at least 8 characters)"
                         required
+                        minLength={8}
+                        autoComplete="new-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                     <select
+                        aria-label="Role"
                         required
                         value={role}
                         onChange={(e) => setRole(e.target.value)}
                         className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
-                        <option value="teacher">Teacher</option>
                         <option value="student">Student</option>
+                        <option value="teacher">Teacher</option>
                     </select>
 
-                    <input
-                        required
-                        onChange={handleFileChange}
-                        className="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50"
-                        id="file_input"
-                        type="file"
-                    />
+                    {role === 'teacher' && (
+                        <input
+                            type="password"
+                            name="teacherCode"
+                            placeholder="Teacher code"
+                            autoComplete="off"
+                            required
+                            value={teacherCode}
+                            onChange={(e) => setTeacherCode(e.target.value)}
+                            className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                    )}
+
+                    <label className="flex gap-3 text-sm text-gray-700">
+                        <input
+                            type="checkbox"
+                            required
+                            checked={consent}
+                            onChange={(e) => setConsent(e.target.checked)}
+                            className="mt-1"
+                        />
+                        <span>
+                            I agree that this site saves 128 numbers that describe my face. They are used to check that
+                            each face has one account and that I am the one taking a quiz. No photo or video is
+                            saved or sent. I can delete my face data at any time from my profile.
+                        </span>
+                    </label>
+                    <p className="text-sm text-gray-500">
+                        This is a student project for demonstration. Do not use it for real exams.
+                    </p>
 
                     {loading ? (
-                        <p className='text-black text-xl'>Detecting person...</p>
+                        <p className='text-black text-xl'>{cameraError ? 'The camera is needed to sign up.' : 'Detecting person...'}</p>
                     ) : (
                         <button
                             type="submit"
-                            disabled={imgLoading}
-                            className={`my-5 ${imgLoading ? "bg-gray-400" : "bg-gradient-to-r from-green-400 to-green-500 text-white hover:bg-gradient-to-bl focus:ring-4 focus:outline-none focus:ring-green-300"}`}
+                            disabled={saving}
+                            className="w-full py-2 rounded-lg bg-green-700 text-white hover:bg-green-800 disabled:opacity-50 focus:ring-4 focus:outline-none focus:ring-green-300"
                         >
-                            {imgLoading ? "Complete fields..." : "Sign Up"}
+                            {saving ? "Signing up..." : "Sign Up"}
                         </button>
                     )}
                     <p className="text-center text-gray-700">
